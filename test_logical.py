@@ -4,6 +4,8 @@ import logical
 from logical import Predicate, HornClause, KnowledgeBase, Rete
 
 
+
+
 class Tests(unittest.TestCase):
     def test_unify(self):
         p = Predicate("prop", ["?x", "b"])

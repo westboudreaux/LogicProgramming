@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from queue import Queue
 from typing import List, Dict, Self
 from functools import total_ordering
@@ -22,9 +24,21 @@ class Predicate:
         return self.name == other.name and len(self.params) == len(other.params)
 
     def unify(self, other: Self) -> Dict[str, str] | None:
+        if self.name != other.name:
+            return None
         bindings = {}
-        # YOUR CODE HERE
+        for i in range(len(self.params)):
+            if is_free_var(self.params[i]) or is_free_var(other.params[i]):
+                if is_free_var(self.params[i]):
+                    bindings[self.params[i]] = other.params[i]
+                elif is_free_var(other.params[i]):
+                    bindings[other.params[i]] = self.params[i]
+            elif self.params[i] != other.params[i]: 
+                return None  
+        
         return bindings
+    
+    
 
     def can_bind(self, bindings: Dict[str,str]) -> bool:
         return all(p in bindings for p in self.params)
@@ -72,7 +86,13 @@ class HornClause:
 
     def bound_from_precondition(self, precondition: Predicate) -> List[Self]:
         clauses = []
-        # YOUR CODE HERE
+        for i in range(len(self.preconditions)):
+            tempvar = self.preconditions[i].unify(precondition)
+            if tempvar is not None:
+                newpredicate = Predicate("self.consequent.bind(tempvar)", self.preconditions.bind(tempvar))
+
+                clauses.append(newpredicate)
+        # will be list of possible partially bound clauses resultant of unify testing against preconditions
         return clauses
 
     def __eq__(self, other: Self) -> bool:
@@ -135,12 +155,23 @@ class Rete:
         self.pre2clauses = {}
 
     def add_clause(self, clause: HornClause):
-        pass
-        # YOUR CODE HERE
+        head = clause.consequent
+        key = (head.name, len(head.params))
+
+        if key not in self.pre2clauses:
+            self.pre2clauses[key] = []
+        self.pre2clauses[key].append(clause)
+
+
+
 
     def clauses_for(self, pred: Predicate) -> List[HornClause]:
-        # YOUR CODE HERE
-        return []
+        key = (pred.name, len(pred.params))
+        matches = []
+        for clause in self.pre2clauses.get(key, []):
+            if pred.unify(clause.consequent) is not None:
+                matches.append(clause)
+        return matches
 
 
 class PredicateSet:
@@ -201,8 +232,13 @@ class KnowledgeBase:
                 elif type(parsed) == NegativeConstraint:
                     self.prohibited.add_fact(parsed.disallowed)
                 elif type(parsed) == HornClause:
-                    # YOUR CODE HERE
-                    pass
+                    self.horn_clauses.append(parsed)
+                    head = parsed.consequent
+                    key = (head.name, len(head.params))
+                    if key not in self.pre2clauses:
+                        self.pre2clauses[key] = []
+                    self.pre2clauses[key].append(parsed)
+
 
     def __str__(self) -> str:
         result = ""
@@ -215,5 +251,5 @@ class KnowledgeBase:
         return result
 
     def propagate_forward(self):
-        # YOUR CODE HERE
         pass
+
